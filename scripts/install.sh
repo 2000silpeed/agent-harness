@@ -24,7 +24,7 @@ copy_new "$SETUP/templates/rules/testing.md" "$DST/.claude/rules/testing.md"
 copy_new "$SETUP/templates/settings.local.example.json" "$DST/.claude/settings.local.example.json"
 copy_new "$SETUP/templates/mcp.example.json" "$DST/.claude/mcp.example.json"
 copy_tree "$SETUP/hooks" "$DST/.claude/hooks"
-chmod +x "$DST/.claude/hooks/"*.py "$DST/.claude/hooks/"*.sh
+chmod +x "$DST/.claude/hooks/"*.py
 ignore ".claude/settings.local.json"; ignore "CLAUDE.local.md"
 
 SETTINGS="$DST/.claude/settings.json"

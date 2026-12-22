@@ -1,6 +1,6 @@
 # 조사 보고서
 
-하네스 문서(`claude-setup/`, `kit/`)를 공식 문서와 1차 자료로 점검한 조사 기록이다. R1~R6은 2026-11-11, R8~R12는 2026-11-16에 조사했다(R7은 낡아서 지웠다). 하네스 문서에는 결론만 넣었고, 출처별 요약·인용·판단 근거는 여기에 둔다. 자료 목록은 `kit/harness/reference/sources.md`와 `claude-setup/GUIDE.md` 끝의 "참고 자료"에 있다.
+하네스 문서(`claude-setup/`, `kit/`)를 공식 문서와 1차 자료로 점검한 조사 기록이다. R1~R6은 2026-11-11, R8~R12는 2026-11-16, R13은 2026-12-22에 조사했다(R7은 낡아서 지웠다). 하네스 문서에는 결론만 넣었고, 출처별 요약·인용·판단 근거는 여기에 둔다. 자료 목록은 `kit/harness/reference/sources.md`와 `claude-setup/GUIDE.md` 끝의 "참고 자료"에 있다.
 
 | 파일 | 다룬 범위 | 반영한 곳 |
 |---|---|---|
@@ -15,6 +15,7 @@
 | `R10-chatbot-guardrails-compliance.md` | 사내 어시스턴트의 통제: 신원과 권한, 승인과 직무 분리, 반출 통제, 감사 기록, 외부 모델로 나가는 데이터, 법규 점검표 | `kit/harness/reference/erp-control.md`, `METHOD-erp.md` C5 |
 | `R11-chatbot-architecture-ops.md` | 유형, 한 턴의 흐름과 지연 예산, 대화 비용 모델, 확대 단계, 축소 응답, 지식 운영 | `kit/harness/reference/erp-pipeline-ops.md`, `METHOD-erp.md` C0·C2·C7·C8 |
 | `R12-sap-abap-gui-tools.md` | SAP 연동: API 정책, ABAP 소스 접근과 이관, 검사 도구, 권한과 기록, 데이터 추출, 화면 스크립팅 | `kit/harness/bases/sap.md` |
+| `R13-opus-5-6-instructions.md` | Opus 5.6에 맞춘 지침 정리: 덜어 낼 것, 남길 것, 더하지 않은 것 | `claude-setup/GUIDE.md` A2·A9·A10, `claude-setup/templates/CLAUDE.md`, `kit/harness/HARNESS.md`, 스킬 `plan-review`·`project-kickoff`·`optimize-agent` |
 
 읽을 때 주의
 - 보고서는 조사 시점의 문서를 대상으로 썼다. 보고서가 가리키는 파일 경로와 "현재 문서의 문제점" 절은 그 뒤 고쳐졌거나 없어진 것이 있다.

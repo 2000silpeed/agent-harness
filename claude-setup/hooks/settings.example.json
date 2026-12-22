@@ -34,18 +34,6 @@
           }
         ]
       }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/prompt_reminder.sh"],
-            "timeout": 5
-          }
-        ]
-      }
     ]
   }
 }

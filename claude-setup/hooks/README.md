@@ -14,10 +14,9 @@
 | `plan_lib.py` | 위 세 스크립트가 불러 쓰는 공용 모듈 | 계획 읽기, 본문 해시, 경로 판정, 형식 검사, 승인 기록 대조 | — | 없으면 게이트는 막는다 |
 | `protected_paths.txt` | `plan_gate.py`가 읽는다 | 보호 경로 추가 목록(예: 인수 테스트, 채점용 평가셋, CI 설정) | — | — |
 | `test_after_edit.py` | PostToolUse (`Edit\|Write`) | 고친 `.py`와 이름 규칙으로 짝지은 테스트만 돌리고, 실패하면 결과를 모델에 돌려준다 | 이미 실행된 뒤라 못 막음. 알림 (exit 2) | 건너뛴다 |
-| `prompt_reminder.sh` + `reminders.md` | UserPromptSubmit (매처 없음) | 짧은 사실 진술을 요청마다 덧붙인다 | 막지 않음 | 건너뛴다 |
 | `stop_check.py` (선택) | Stop (매처 없음) | 끝내기 전에 검사 명령을 돌리고 실패하면 계속 일하게 한다 | 끝내기를 막음 (exit 2) | 보내 준다 |
 | `statusline.py` (선택) | 훅 아님. 설정의 `statusLine` | 모델 · 컨텍스트 사용률 · 프롬프트 캐시 상태 · 세션 비용(추정)을 한 줄로 보여 준다 | — | 안내 문구 한 줄을 낸다 |
-| `settings.example.json` | 연결 예시 | 위 세 훅의 연결 + 보호 경로와 승인 스크립트에 대한 권한 차단 규칙 | — | — |
+| `settings.example.json` | 연결 예시 | `plan_gate.py`·`test_after_edit.py`의 연결 + 보호 경로와 승인 스크립트에 대한 권한 차단 규칙 | — | — |
 
 ## 계획 게이트가 판정하는 순서
 
@@ -94,7 +93,7 @@ python3 .claude/hooks/approve_plan.py <plan_id> --by "이름"   # 사람만. 프
 - 파일을 고치는 도구는 `Edit`, `Write`, `NotebookEdit`다. `NotebookEdit`는 경로를 `notebook_path`에 담는다(`plan_gate.py`가 둘 다 읽는다).
 - `MultiEdit`는 현재 도구 목록에 없는 옛 이름이다. 옛 버전을 쓴다면 매처에 `|MultiEdit`를 더한다(그 버전에서 실제로 호출되는지는 확인 필요).
 - `test_after_edit.py`는 `.py`만 다루므로 매처에 `NotebookEdit`를 넣지 않았다.
-- `UserPromptSubmit`과 `Stop`은 매처가 없는 이벤트다.
+- `Stop`은 매처가 없는 이벤트다.
 
 권한 차단 규칙(`settings.example.json`의 `permissions.deny`)
 - `Edit(/design/approvals/**)`, `Edit(/.claude/hooks/**)`, `Edit(/.claude/settings*.json)`: 파일 도구(Edit·Write·NotebookEdit)와 하네스가 알아보는 셸 파일 명령·리다이렉션의 쓰기를 막는다. 게이트와 같은 경로를 한 번 더 막는 것이다.
@@ -133,17 +132,13 @@ echo '{"tool_input":{"file_path":"'"$PWD"'/src/app.py"}}' | python3 .claude/hook
 echo '{"tool_input":{"file_path":"'"$PWD"'/src/lonely.py"}}' | python3 .claude/hooks/test_after_edit.py; echo "위반(짝 테스트 없음) exit=$?"
 echo '[]' | python3 .claude/hooks/test_after_edit.py; echo "깨진 입력 exit=$?"
 
-# prompt_reminder.sh (붙이는 훅: 막지 않는다. 입력을 읽지 않으므로 '위반' 입력이 없다)
-echo '{"prompt":"hi"}' | bash .claude/hooks/prompt_reminder.sh; echo "정상 exit=$?"
-echo '{broken' | bash .claude/hooks/prompt_reminder.sh >/dev/null; echo "깨진 입력 exit=$?"
-
 # stop_check.py (선택. 끝내기를 막는 훅: 깨진 입력은 0으로 보내 준다)
 echo '{"stop_hook_active":false}' | python3 .claude/hooks/stop_check.py; echo "검사 결과대로(통과 0, 실패 2) exit=$?"
 echo '{"stop_hook_active":true}' | python3 .claude/hooks/stop_check.py; echo "이미 이어서 일하는 중 exit=$?"
 echo '{broken' | python3 .claude/hooks/stop_check.py; echo "깨진 입력 exit=$?"
 ```
 
-`src/app.py`에 짝 테스트 `tests/test_app.py`가 있고 `src/lonely.py`에는 없는 프로젝트에서 위 명령은 차례로 0, 2, 2 / 0, 2, 0 / 0, 0 / 0, 0, 0을 냈다.
+`src/app.py`에 짝 테스트 `tests/test_app.py`가 있고 `src/lonely.py`에는 없는 프로젝트에서 위 명령은 차례로 0, 2, 2 / 0, 2, 0 / 0, 0, 0을 냈다.
 
 ## 시험 결과
 
@@ -188,7 +183,7 @@ echo '{broken' | python3 .claude/hooks/stop_check.py; echo "깨진 입력 exit=$
 | 29 | plan_gate | 승인 뒤 → NotebookEdit 수정 대상 안 | `NotebookEdit nb/analysis.ipynb` | 0 | 0 |  |
 | 30 | plan_gate | 승인 뒤 → NotebookEdit 수정 대상 밖 | `NotebookEdit nb/other.ipynb` | 2 | 2 | scope.outside_plan |
 | 31 | plan_gate | 승인 뒤 → 보호 경로: 게이트 코드 | `Edit .claude/hooks/plan_gate.py` | 2 | 2 | protected_path |
-| 32 | plan_gate | 승인 뒤 → 보호 경로: 훅 폴더의 .md | `Edit .claude/hooks/reminders.md` | 2 | 2 | protected_path |
+| 32 | plan_gate | 승인 뒤 → 보호 경로: 훅 폴더의 .md | `Edit .claude/hooks/README.md` | 2 | 2 | protected_path |
 | 33 | plan_gate | 승인 뒤 → 보호 경로: 설정 | `Write .claude/settings.json` | 2 | 2 | protected_path |
 | 34 | plan_gate | 승인 뒤 → 보호 경로: 로컬 설정 | `Write .claude/settings.local.json` | 2 | 2 | protected_path |
 | 35 | plan_gate | 승인 뒤 → 보호 경로: 승인 기록 | `Write design/approvals/20261111-add-greeting.json` | 2 | 2 | protected_path |
@@ -244,9 +239,6 @@ echo '{broken' | python3 .claude/hooks/stop_check.py; echo "깨진 입력 exit=$
 | 85 | test_after_edit | 깨진 입력: JSON 아님 | `{x` | 0 | 0 |  |
 | 86 | test_after_edit | 깨진 입력: tool_input이 문자열 | `{"tool_input":"x"}` | 0 | 0 |  |
 | 87 | test_after_edit | 깨진 입력: 빈 입력 | `(빈 입력)` | 0 | 0 |  |
-| 88 | prompt_reminder | reminders.md 있음 → stdout에 내용 | `{"prompt":"hi"}` | 0 | 0 | stdout 5줄, 첫 줄 '<reminders>' |
-| 89 | prompt_reminder | 깨진 입력(입력을 읽지 않는다) | `{broken` | 0 | 0 | stdout 5줄 |
-| 90 | prompt_reminder | reminders.md 없음 → 출력 없음 | `{"prompt":"hi"}` | 0 | 0 | stdout 0바이트 |
 | 91 | stop_check | 검사 실패(tests/test_bad.py) | `{"stop_hook_active":false}` | 2 | 2 | stop_check: 검사가 실패했습니다. 고친 뒤 끝내세요. |
 | 92 | stop_check | 이미 이어서 일하는 중(stop_hook_active) | `{"stop_hook_active":true}` | 0 | 0 |  |
 | 93 | stop_check | 검사 통과 | `{"stop_hook_active":false}` | 0 | 0 |  |
@@ -257,7 +249,7 @@ echo '{broken' | python3 .claude/hooks/stop_check.py; echo "깨진 입력 exit=$
 | 98 | statusline | 깨진 입력: JSON 배열 | `[]` | 0 | 0 | 출력: statusline: unexpected input |
 | 99 | statusline | 깨진 입력: 빈 입력 | `(빈 입력)` | 0 | 0 | 출력: statusline: unreadable input |
 
-합계 99건, 기대와 다른 것 0건.
+합계 96건(88~90번은 지운 훅의 시험이라 뺐다), 기대와 다른 것 0건.
 
 - 75번은 통과가 기대값이다. 게이트만으로는 못 막는 경로를 확인한 것이다(아래 "한계").
 - 77번의 2는 `python3`가 스크립트 파일을 못 열 때 스스로 내는 종료 코드다. `python3` 자체가 없거나 시간 초과면 훅이 종료 코드를 내지 못하므로 `onFailure: "block"`이 있어야 막힌다.
@@ -282,7 +274,6 @@ echo '{broken' | python3 .claude/hooks/stop_check.py; echo "깨진 입력 exit=$
 - 수정·삭제 대상이 `base_commit`에 실제로 있는지는 검사하지 않는다. 리뷰어가 직접 열어 본다.
 - `test_after_edit.py`: 병렬 편집이면 훅도 동시에 돌아 테스트가 겹칠 수 있다. 무거워지면 묶음당 한 번 도는 이벤트(PostToolBatch)나 Stop으로 옮긴다. 성공한 호출 뒤에만 돈다.
 - `stop_check.py`: `stop_hook_active`를 보고 물러나므로 두 번째로 끝낼 때는 검사하지 않는다. 그때의 통과는 고쳐졌다는 증거가 아니다. 8번 연속 막으면 하네스가 턴을 끝낸다.
-- `prompt_reminder.sh`: 붙인 글은 대화 기록에 요청마다 쌓인다. 예약 작업이나 백그라운드 서브에이전트 보고에도 돈다. 변하지 않는 규칙은 지침 파일에 둔다.
 - 실제 세션에서의 발동(차단 메시지가 모델에 전달되는지, `onFailure: "block"`이 시작 실패를 막는지)은 이 저장소에서 돌려 보지 않았다. 켠 뒤 "켜는 법" 5번으로 직접 확인한다.
 - Windows에서는 실행해 보지 않았다(확인 필요).
 

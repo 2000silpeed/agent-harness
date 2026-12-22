@@ -30,7 +30,7 @@ agent-harness/
 │   │   └── scripts/        # phase.sh(단계 상태·병렬 가능 여부), start-phase.sh(선행 단계 확인)
 │   └── .claude/            # 단계별 스킬, SessionStart 훅
 ├── research/               # 조사 보고서. 문서의 근거
-├── scripts/install.sh
+├── scripts/                # install.sh(설치), check.sh(고친 뒤 점검)
 └── UPDATING.md             # 하네스를 고칠 때의 절차
 ```
 

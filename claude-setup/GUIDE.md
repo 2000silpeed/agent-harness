@@ -129,6 +129,18 @@ A9·A10은 끝이 없는 습관이다. 매주 회고하면서 조정한다.
   - Claude Code는 `AGENTS.md`를 직접 읽는다(v2.1.277+). 다만 기본값에서는 작업 디렉터리나 그 위에 `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md` 중 하나라도 있으면 읽지 않는다. 전역 `~/.claude/CLAUDE.md`와 `.claude/rules/`는 영향을 주지 않는다.
   - 둘 다 읽게 하려면 `/config`의 Project instructions를 `claude-md-and-agents-md`로 바꾼다. 버전과 설정에 상관없이 통하는 방법은 `CLAUDE.md` 첫 줄에 `@AGENTS.md`를 두고 그 아래에 Claude Code 전용 지침만 적는 것이다.
 - 정기 점검: `/doctor`(코드에서 알 수 있는 내용 삭제 제안), `/doctor prompt-audit`(낡았거나 모순되는 지침, v2.1.283+).
+- **모델을 올리면 지침부터 덜어 낸다.** 지침의 상당수는 예전 모델의 약점을 메우려고 넣은 것이고, 최신 모델은 적힌 대로 따르므로 남겨 두면 과하게 적용된다. Opus 5.6은 Claude Code v2.1.354 이상에서 쓴다. `/doctor prompt-audit`을 돌리고 아래를 본다.
+
+  | 남아 있으면 | 이렇게 |
+  |---|---|
+  | "중요", "반드시", "절대"를 겹쳐 쓴 강조 | 보통 말로 한 번만 쓴다. 예외가 없어야 하면 훅이나 `deny`로 옮긴다 |
+  | "단계별로 생각하라", "꼼꼼히 하라", "멈추지 마라", 막연한 "다시 확인하라" | 지운다. 생각의 깊이는 `/effort`로, 끝까지 하는 것은 통과·실패가 나오는 검사로 정한다 |
+  | 모든 변경에 거는 계획·승인·질문 | 되돌릴 수 없거나 밖으로 나가는 행동을 이름으로 적어 거기에만 건다 |
+  | "탐색은 항상 서브에이전트로" | 병렬 작업, 시끄러운 출력 격리, 독립 리뷰일 때만 쓴다 |
+  | "간결하게", "문법을 희생해서라도 짧게" | 지운다. Opus 5.6은 이미 간결하고, 문체 규칙을 글자 그대로 따라 글이 읽기 어려워진다 |
+  | 매 요청에 같은 지침을 다시 붙이는 훅 | 지운다. 변하지 않는 지침은 `CLAUDE.md`에 한 번만 둔다 |
+
+  남기는 것: 저장소에 없는 사실과 결정, 이유가 있는 금지, 보안·권한 통제, 통과·실패가 나오는 구체적인 검사. API용 Opus 5.6 안내에 실린 프롬프트 문구는 Claude Code에 더하지 않는다(공식 문서가 필요 없다고 적었다). 덜어 낸 뒤 같은 작업으로 전후를 비교하고, 문제가 다시 나온 줄만 짧게 되살린다.
 - 기존 팀 노하우(위키 등)를 규칙 파일로 옮길 담당자를 정한다.
 
 **확인:** `wc -l CLAUDE.md`(200 이하)와 `git check-ignore -v CLAUDE.local.md`(무시 규칙이 잡히는지)를 돌린다. 새 세션에서 `/context all`의 Memory files에 `CLAUDE.md`, `CLAUDE.local.md`, `paths` 없는 규칙이 있는지 본다. `AGENTS.md`를 쓰면 `/memory` 목록에 그 경로가 있는지 본다. 지침 파일이 권장 길이를 넘으면 시작할 때와 `/status`에 경고가 뜬다.
@@ -279,7 +291,6 @@ claude doctor
   - `plan_gate.py`: 승인된 계획이 없거나 계획 범위 밖인 수정을 막는다.
   - `approve_plan.py`: 사람이 터미널에서 실행해 계획 승인을 기록한다.
   - `test_after_edit.py`: 고친 파일과 짝지은 테스트만 돌리고 실패하면 모델에 알린다.
-  - `prompt_reminder.sh` + `reminders.md`: 짧은 사실 진술을 매 요청에 붙인다.
   - `stop_check.py`: 끝내기 전에 검사 명령을 돌리고 실패하면 계속 일하게 한다.
 
 **반드시 알아야 할 함정**
@@ -377,8 +388,8 @@ claude --debug-file /tmp/claude-hooks.log && grep 'Hooks:' /tmp/claude-hooks.log
 - **컨텍스트 사용률을 본다.** 공식 문서에는 "몇 %에서 압축하라"는 기준이 없다. 최신 모델은 창이 크고 자동 압축이 있어 창이 차는 일은 드물다는 입장이다. 그래도 집중된 컨텍스트가 답이 좋고 싸다. 내 기준은 60~65%에서 경고, 80%를 넘으면 다음 요청 전에 정리다(제안값. 1M 창에서는 같은 %가 훨씬 많은 토큰이므로 조정한다).
   - 압축은 작업의 자연스러운 끊김에서, 캐시가 살아 있을 때, 남길 것을 지정해서 한다: `/compact <남길 것>`. 자동 압축 시점은 `/autocompact`로 조정한다(v2.1.221+). 일부만 줄이려면 `/rewind`의 부분 요약을 쓴다. 중요한 요약은 파일로도 남긴다.
 - **MCP 도구는 실제 점유를 확인한다.** 도구 정의는 기본으로 필요할 때만 로드되고 이름과 서버 안내만 상시 올라온다. 도구 검색이 꺼진 환경(`ENABLE_TOOL_SEARCH=false`, 일부 클라우드 배포, 옛 모델)에서는 전체 정의가 실린다. `gh` 같은 CLI가 있으면 MCP보다 가볍다.
-- **큰 탐색은 서브에이전트에 맡기고** 짧은 요약만 받는다. **잘못 지시했으면** 기다리지 말고 멈추고 정정한다.
-- **출력도 비용이다.** `/output-style concise`(v2.1.269+)를 검토한다. 추론 토큰은 출력 토큰으로 과금된다.
+- **잘못 지시했으면** 기다리지 말고 멈추고 정정한다.
+- **출력도 비용이다.** 추론 토큰은 출력 토큰으로 과금되므로 줄이려면 추론 강도부터 낮춰 본다. 답이 여전히 길 때만 `/output-style concise`(v2.1.269+)를 쓴다.
 - 주기적으로 `/skill-doctor`, `/context all`, `claude plugin details <이름>`로 상시 비용을 줄인다.
 
 **확인**
@@ -404,8 +415,8 @@ claude -p "hello" --output-format json     # usage.cache_creation에서 내 캐�
 - 지켜볼 것인가 맡기고 떠날 것인가. 떠날 거면 다섯 가지를 정한다: 끝의 정의, 스스로 확인할 수단, 건드려도 되는 범위, 멈추는 조건, 결과를 받는 곳과 승인자.
 
 **할 일**
-1. **요구 정리:** 모호하면 인터뷰하게 한다. 질문에 답하면서 숨은 가정을 드러낸다.
-2. **계획 → 리뷰 → 승인:** `Shift+Tab` 또는 `/plan <설명>`으로 계획 모드에 들어간다. 계획(수정 대상, 순서, 테스트 방법)은 `Ctrl+G`로 직접 고칠 수 있다. 리뷰는 대화를 보지 않은 서브에이전트에 요구사항 대조로 맡긴다. 승인은 내가 한다.
+1. **요구 정리:** 무엇을 원하는지 나도 정하지 못했으면 인터뷰하게 한다. 원하는 것이 분명하면 증상, 관련 파일, 끝난 상태를 적어 바로 맡긴다.
+2. **계획 → 리뷰 → 승인(위험하거나 큰 변경만):** 되돌리기 쉬운 작은 수정은 건너뛰고 3으로 간다. `Shift+Tab` 또는 `/plan <설명>`으로 계획 모드에 들어간다. 계획(수정 대상, 순서, 테스트 방법)은 `Ctrl+G`로 직접 고칠 수 있다. 리뷰는 대화를 보지 않은 서브에이전트에 요구사항 대조로 맡긴다. 승인은 내가 한다.
 3. **실행:** 긴 작업이면 `/goal`로 **완료 조건**을 건다. 방법을 맡기는 명령이 아니라, 턴이 끝날 때마다 조건이 충족됐는지 평가해서 충족될 때까지 계속 일하게 하는 명령이다.
    - 조건에는 측정 가능한 끝 상태, 확인 방법, 지킬 제약, 중단 조건을 넣는다. 예: `/goal tests/auth의 테스트가 모두 통과하고 lint가 깨끗하다. 다른 테스트 파일은 고치지 않는다. 20턴 안에 안 되면 멈춘다`
    - 평가자는 명령을 돌리거나 파일을 읽지 않고 대화에 나온 출력만 본다. 조건은 Claude가 직접 돌려 보여 줄 수 있는 것으로 쓴다. 권한 모드는 바꾸지 않으므로 확인 창 없이 돌리려면 auto 모드에서 쓴다. 최소 버전은 문서에 없다(확인 필요).
@@ -458,4 +469,5 @@ claude -p "/goal tests/auth의 테스트가 모두 통과한다" --max-turns 30 
 - 훅(A6): [Hooks reference](https://code.claude.com/docs/en/hooks), [Automate actions with hooks](https://code.claude.com/docs/en/hooks-guide)
 - 플러그인(A7): [Create a Claude Code plugin](https://code.claude.com/docs/en/plugins/create), [Install and manage plugins](https://code.claude.com/docs/en/plugins/install), [Plugin security and trust](https://code.claude.com/docs/en/plugins/security), [Plugin commands reference](https://code.claude.com/docs/en/plugins/cli-reference), [Measure plugin cost and usage](https://code.claude.com/docs/en/plugins/measure)
 - 비용·캐시·상태줄(A9): [How Claude Code uses prompt caching](https://code.claude.com/docs/en/prompt-caching), [Customize your status line](https://code.claude.com/docs/en/statusline), [Checkpointing](https://code.claude.com/docs/en/checkpointing), [Output styles](https://code.claude.com/docs/en/output-styles)
+- 모델에 맞춘 지침 정리(A2): [Prompting Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6), [Audit your instruction files](https://code.claude.com/docs/en/memory#audit-your-instruction-files), [What you can stop doing](https://code.claude.com/docs/en/best-practices#what-you-can-stop-doing)
 - 작업 루틴(A8, A10): [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices), [Keep Claude working toward a goal](https://code.claude.com/docs/en/goal), [Commands](https://code.claude.com/docs/en/commands), [CLI reference](https://code.claude.com/docs/en/cli-reference)
